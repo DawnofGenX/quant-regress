@@ -1,5 +1,7 @@
 # quant-regress
 
+[![CI](https://github.com/DawnofGenX/quant-regress/actions/workflows/ci.yml/badge.svg)](https://github.com/DawnofGenX/quant-regress/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/quant-regress)](https://pypi.org/project/quant-regress/) ![python](https://img.shields.io/badge/python-3.10%2B-blue) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 Fail CI when quantization costs you task accuracy.
 
 
