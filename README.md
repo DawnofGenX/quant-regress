@@ -277,10 +277,29 @@ accuracy in the report before trusting a PASS.
 
 ## Honest limits
 
-- Only `fp32`, `fp16`, `bf16` and dynamic `int8` are supported in v1. AWQ / GPTQ / GGUF / NF4
-  need external tooling; the adapter is a registry (`src/quant_regress/adapter.py`,
-  `BACKENDS`) so a new backend is a one-function addition, but each must ship
-  with a committed measurement before it is advertised.
+- The PyTorch backend supports `fp32`, `fp16`, `bf16` and dynamic `int8`. For quantized GGUF models on GPU, use `--backend gguf` (C++20/CUDA `llama.cpp` + full-vocab CUDA KL-divergence gate; see below). AWQ / GPTQ / NF4 still need external tooling; the adapter is a registry (`src/quant_regress/adapter.py`, `BACKENDS`).
+
+## GGUF + CUDA Backend (`--backend gguf`)
+
+`cpp/` builds a native C++20/CUDA 12.8 engine (`_quant_regress_cuda` pybind11 extension + standalone `quant-regress-gguf` CLI) against `llama.cpp` (`libllama.so` / `libggml.so`).
+
+- **Verified tensor mix (`measured_dtype`)**: Parses GGUF v2/v3 binary headers directly in C++ (`inspect_gguf`) to record the actual `ggml_type` distribution (e.g., `gguf:Q5_0(132)+F32(121)+Q8_0(13)+Q4_K(12)+Q6_K(12)`), never trusting filenames.
+- **Full-vocab CUDA KL divergence**: Custom 3-pass `float64`-accumulated CUDA kernel (`kl_divergence.cu`) computes `D_KL(P_ref || P_quant)`, reverse KL, Jensen-Shannon divergence, and top-1 agreement across the full vocabulary, gateable via `--max-kl`.
+
+```bash
+cd cpp && cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc \
+  -DPython3_EXECUTABLE=$PWD/../.venv/bin/python
+cmake --build build -j8
+cp build/_quant_regress_cuda*.so ../src/quant_regress/
+
+quant-regress --backend gguf --model ~/models/qwen2.5-0.5b-gguf \
+  --eval evals/sets/classify.jsonl --baseline-precision f16 \
+  --precisions q8_0,q6_k,q4_k_m,q3_k_s,q2_k --max-new-tokens 16 \
+  --scorer contains --max-drop-points 5.0 --max-kl 0.5
+```
+
+See [`docs/gguf_cuda_backend.md`](docs/gguf_cuda_backend.md) and the committed runs in [`results/gguf_classify_ladder.json`](results/gguf_classify_ladder.json) and [`results/gguf_arith_ladder.json`](results/gguf_arith_ladder.json) for measured RTX 5090 quant-ladder results.
 - The library runs generation, so it needs a task whose success is checkable in
   code. It is not an LLM-judge harness.
 - **The bundled `evals/fixtures/collapse.jsonl` is model-specific, and it does

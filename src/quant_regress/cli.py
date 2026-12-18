@@ -21,6 +21,7 @@ from pathlib import Path
 
 from .adapter import AdapterError, build_model_factory
 from .evalset import EvalSet, EvalSetError, normalise
+from .gguf_backend import build_gguf_factory, compute_gguf_kl_summary, parse_gguf_map
 from .harness import (
     SUPPORTED_PRECISIONS,
     QuantHarness,
@@ -149,6 +150,15 @@ def build_parser() -> argparse.ArgumentParser:
                    help="directory for a prediction cache keyed by "
                         "(model, precision, prompt). Re-runs skip "
                         "generation for cached cases.")
+    p.add_argument("--backend", default="hf", choices=("hf", "gguf"),
+                   help="model backend: hf (PyTorch Transformers) or gguf (C++/CUDA llama.cpp)")
+    p.add_argument("--gguf-map", default=None,
+                   help="comma-separated precision=path mapping for --backend gguf "
+                        "(e.g. f16=/path/f16.gguf,q4_k_m=/path/q4_k_m.gguf)")
+    p.add_argument("--n-gpu-layers", type=int, default=999,
+                   help="GPU layers to offload in --backend gguf (default: 999)")
+    p.add_argument("--max-kl", type=float, default=None,
+                   help="fail if mean forward KL divergence exceeds this threshold (--backend gguf)")
     p.add_argument("--version", action=_VersionAction)
     p.add_argument("--dry-run", action="store_true",
                    help="validate the configuration (eval set, precisions, "
@@ -283,13 +293,14 @@ def _validate_config(args) -> tuple[str | None, list[str] | None]:
     answer means something.
     """
     precisions = [p.strip() for p in args.precisions.split(",") if p.strip()]
-    for p in (args.baseline_precision, *precisions):
-        if p not in SUPPORTED_PRECISIONS:
-            return (
-                f"unsupported precision {p!r}; supported: "
-                f"{list(SUPPORTED_PRECISIONS)}",
-                None,
-            )
+    if getattr(args, "backend", "hf") == "hf":
+        for p in (args.baseline_precision, *precisions):
+            if p not in SUPPORTED_PRECISIONS:
+                return (
+                    f"unsupported precision {p!r}; supported: "
+                    f"{list(SUPPORTED_PRECISIONS)}",
+                    None,
+                )
     if not precisions:
         return (
             "no candidate precisions given: nothing would be compared "
@@ -384,16 +395,26 @@ def main(argv: list[str] | None = None) -> int:
     )
     hf_token = args.hf_token or os.environ.get("HF_TOKEN")
 
+    gguf_adapters = None
     try:
-        factory = build_model_factory(
-            args.model, cache_dir=args.cache_dir,
-            max_new_tokens=args.max_new_tokens, hf_token=hf_token,
-        )
+        if args.backend == "gguf":
+            gguf_map = parse_gguf_map(args.gguf_map)
+            factory, gguf_adapters = build_gguf_factory(
+                args.model,
+                gguf_map=gguf_map,
+                max_new_tokens=args.max_new_tokens,
+                n_gpu_layers=args.n_gpu_layers,
+            )
+        else:
+            factory = build_model_factory(
+                args.model, cache_dir=args.cache_dir,
+                max_new_tokens=args.max_new_tokens, hf_token=hf_token,
+            )
     except AdapterError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_USAGE
 
-    harness = QuantHarness(
+    harness_kwargs = dict(
         model_factory=factory,
         max_new_tokens=args.max_new_tokens,
         scorer=scorer,
@@ -403,6 +424,9 @@ def main(argv: list[str] | None = None) -> int:
         model_name=args.model,
         response_cache_dir=args.response_cache,
     )
+    if args.backend == "gguf":
+        harness_kwargs["supported_precisions"] = None
+    harness = QuantHarness(**harness_kwargs)
     try:
         res = harness.compare(
             eval_set,
@@ -443,6 +467,32 @@ def main(argv: list[str] | None = None) -> int:
     if res.floor_failure:
         print(f"\n{res.floor_failure}")
 
+    gguf_kl_report: dict[str, dict[str, float | int]] = {}
+    kl_failed = False
+    if gguf_adapters is not None:
+        base_key = args.baseline_precision.lower().strip()
+        base_adapter = gguf_adapters.get(base_key)
+        if base_adapter is not None:
+            print("\nCUDA Full-Vocab KL Divergence vs baseline:")
+            print("| precision | mean_fwd_kl | max_fwd_kl | mean_js | top1_agree | measured_dtype |")
+            print("|---|---|---|---|---|---|")
+            for c in res.candidates:
+                cand_adapter = gguf_adapters.get(c.precision.lower().strip())
+                if cand_adapter is None:
+                    continue
+                summary = compute_gguf_kl_summary(base_adapter, cand_adapter)
+                gguf_kl_report[c.precision] = summary
+                print(
+                    f"| {c.precision} | {summary['mean_forward_kl']:.6f} | "
+                    f"{summary['max_forward_kl']:.6f} | {summary['mean_js_divergence']:.6f} | "
+                    f"{summary['top1_agreement'] * 100:.1f}% | {cand_adapter.measured_dtype} |"
+                )
+                if args.max_kl is not None and summary["mean_forward_kl"] > args.max_kl:
+                    kl_failed = True
+            if args.max_kl is not None:
+                verdict_kl = "FAIL" if kl_failed else "PASS"
+                print(f"KL gate (max_kl={args.max_kl:g}) -> {verdict_kl}")
+
     if args.output_format == "junit":
         junit_path = args.junit_path or (
             str(Path(args.report).with_suffix(".junit.xml"))
@@ -463,9 +513,12 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.report:
         try:
+            payload = res.to_dict()
+            if gguf_kl_report:
+                payload["gguf_kl"] = gguf_kl_report
             Path(args.report).parent.mkdir(parents=True, exist_ok=True)
             Path(args.report).write_text(
-                json.dumps(res.to_dict(), indent=2) + "\n", encoding="utf-8"
+                json.dumps(payload, indent=2) + "\n", encoding="utf-8"
             )
         except OSError as exc:
             # The measurement is done and the verdict is in hand. An
@@ -500,7 +553,8 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
 
-    return EXIT_OK if res.verdict is Verdict.PASS else EXIT_REGRESSION
+    passed = (res.verdict is Verdict.PASS) and not kl_failed
+    return EXIT_OK if passed else EXIT_REGRESSION
 
 
 if __name__ == "__main__":

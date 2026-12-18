@@ -1,0 +1,566 @@
+{
+  "baseline": {
+    "precision": "f16",
+    "accuracy": 0.3,
+    "correct": 18,
+    "total": 60,
+    "seconds": 13.523,
+    "misclassified": [
+      "arith-e04",
+      "arith-e06",
+      "arith-e07",
+      "arith-e08",
+      "arith-e09",
+      "arith-e10",
+      "arith-e17",
+      "arith-e18",
+      "arith-e20",
+      "arith-m02",
+      "arith-m06",
+      "arith-m07",
+      "arith-m08",
+      "arith-m09",
+      "arith-m10",
+      "arith-m11",
+      "arith-m12",
+      "arith-m13",
+      "arith-m14",
+      "arith-m15",
+      "arith-m16",
+      "arith-m17",
+      "arith-m18",
+      "arith-m20",
+      "arith-h01",
+      "arith-h02",
+      "arith-h04",
+      "arith-h06",
+      "arith-h07",
+      "arith-h08",
+      "arith-h09",
+      "arith-h10",
+      "arith-h11",
+      "arith-h12",
+      "arith-h13",
+      "arith-h14",
+      "arith-h15",
+      "arith-h16",
+      "arith-h17",
+      "arith-h18",
+      "arith-h19",
+      "arith-h20"
+    ],
+    "dtype": "gguf:F16(169)+F32(121)",
+    "categories": {
+      "arith-add": {
+        "correct": 10,
+        "total": 15
+      },
+      "arith-sub": {
+        "correct": 0,
+        "total": 15
+      },
+      "arith-mul": {
+        "correct": 5,
+        "total": 15
+      },
+      "arith-div": {
+        "correct": 3,
+        "total": 15
+      }
+    }
+  },
+  "candidates": [
+    {
+      "precision": "q8_0",
+      "accuracy": 0.2833,
+      "correct": 17,
+      "total": 60,
+      "seconds": 5.859,
+      "drop_points": 1.667,
+      "misclassified": [
+        "arith-e04",
+        "arith-e06",
+        "arith-e07",
+        "arith-e08",
+        "arith-e09",
+        "arith-e17",
+        "arith-e18",
+        "arith-e20",
+        "arith-m01",
+        "arith-m02",
+        "arith-m06",
+        "arith-m07",
+        "arith-m08",
+        "arith-m09",
+        "arith-m10",
+        "arith-m11",
+        "arith-m12",
+        "arith-m13",
+        "arith-m14",
+        "arith-m15",
+        "arith-m16",
+        "arith-m17",
+        "arith-m18",
+        "arith-m20",
+        "arith-h01",
+        "arith-h02",
+        "arith-h03",
+        "arith-h04",
+        "arith-h06",
+        "arith-h07",
+        "arith-h08",
+        "arith-h09",
+        "arith-h10",
+        "arith-h11",
+        "arith-h12",
+        "arith-h13",
+        "arith-h14",
+        "arith-h15",
+        "arith-h16",
+        "arith-h17",
+        "arith-h18",
+        "arith-h19",
+        "arith-h20"
+      ],
+      "dtype": "gguf:Q8_0(169)+F32(121)",
+      "categories": {
+        "arith-add": {
+          "correct": 8,
+          "total": 15
+        },
+        "arith-sub": {
+          "correct": 1,
+          "total": 15
+        },
+        "arith-mul": {
+          "correct": 5,
+          "total": 15
+        },
+        "arith-div": {
+          "correct": 3,
+          "total": 15
+        }
+      },
+      "regressed": [
+        "arith-m01",
+        "arith-h03"
+      ],
+      "recovered": [
+        "arith-e10"
+      ],
+      "drop_ci_95": [
+        -3.333,
+        8.333
+      ],
+      "drop_significant": false
+    },
+    {
+      "precision": "q6_k",
+      "accuracy": 0.3167,
+      "correct": 19,
+      "total": 60,
+      "seconds": 5.51,
+      "drop_points": -1.667,
+      "misclassified": [
+        "arith-e06",
+        "arith-e07",
+        "arith-e08",
+        "arith-e09",
+        "arith-e10",
+        "arith-e17",
+        "arith-e18",
+        "arith-e20",
+        "arith-m02",
+        "arith-m06",
+        "arith-m07",
+        "arith-m08",
+        "arith-m09",
+        "arith-m10",
+        "arith-m11",
+        "arith-m12",
+        "arith-m13",
+        "arith-m14",
+        "arith-m15",
+        "arith-m16",
+        "arith-m17",
+        "arith-m18",
+        "arith-m19",
+        "arith-m20",
+        "arith-h01",
+        "arith-h02",
+        "arith-h04",
+        "arith-h06",
+        "arith-h07",
+        "arith-h08",
+        "arith-h09",
+        "arith-h10",
+        "arith-h11",
+        "arith-h12",
+        "arith-h13",
+        "arith-h14",
+        "arith-h16",
+        "arith-h17",
+        "arith-h18",
+        "arith-h19",
+        "arith-h20"
+      ],
+      "dtype": "gguf:Q8_0(145)+F32(121)+Q6_K(24)",
+      "categories": {
+        "arith-add": {
+          "correct": 11,
+          "total": 15
+        },
+        "arith-sub": {
+          "correct": 0,
+          "total": 15
+        },
+        "arith-mul": {
+          "correct": 6,
+          "total": 15
+        },
+        "arith-div": {
+          "correct": 2,
+          "total": 15
+        }
+      },
+      "regressed": [
+        "arith-m19"
+      ],
+      "recovered": [
+        "arith-e04",
+        "arith-h15"
+      ],
+      "drop_ci_95": [
+        -8.333,
+        3.333
+      ],
+      "drop_significant": false
+    },
+    {
+      "precision": "q4_k_m",
+      "accuracy": 0.3167,
+      "correct": 19,
+      "total": 60,
+      "seconds": 5.585,
+      "drop_points": -1.667,
+      "misclassified": [
+        "arith-e04",
+        "arith-e08",
+        "arith-e09",
+        "arith-e12",
+        "arith-e18",
+        "arith-m02",
+        "arith-m03",
+        "arith-m06",
+        "arith-m07",
+        "arith-m08",
+        "arith-m09",
+        "arith-m10",
+        "arith-m11",
+        "arith-m12",
+        "arith-m13",
+        "arith-m14",
+        "arith-m15",
+        "arith-m16",
+        "arith-m17",
+        "arith-m18",
+        "arith-m19",
+        "arith-m20",
+        "arith-h01",
+        "arith-h02",
+        "arith-h03",
+        "arith-h04",
+        "arith-h06",
+        "arith-h07",
+        "arith-h08",
+        "arith-h09",
+        "arith-h10",
+        "arith-h11",
+        "arith-h12",
+        "arith-h13",
+        "arith-h14",
+        "arith-h15",
+        "arith-h16",
+        "arith-h17",
+        "arith-h18",
+        "arith-h19",
+        "arith-h20"
+      ],
+      "dtype": "gguf:Q5_0(132)+F32(121)+Q8_0(13)+Q4_K(12)+Q6_K(12)",
+      "categories": {
+        "arith-add": {
+          "correct": 8,
+          "total": 15
+        },
+        "arith-sub": {
+          "correct": 3,
+          "total": 15
+        },
+        "arith-mul": {
+          "correct": 4,
+          "total": 15
+        },
+        "arith-div": {
+          "correct": 4,
+          "total": 15
+        }
+      },
+      "regressed": [
+        "arith-e12",
+        "arith-m03",
+        "arith-m19",
+        "arith-h03"
+      ],
+      "recovered": [
+        "arith-e06",
+        "arith-e07",
+        "arith-e10",
+        "arith-e17",
+        "arith-e20"
+      ],
+      "drop_ci_95": [
+        -11.667,
+        8.333
+      ],
+      "drop_significant": false
+    },
+    {
+      "precision": "q3_k_s",
+      "accuracy": 0.3333,
+      "correct": 20,
+      "total": 60,
+      "seconds": 5.281,
+      "drop_points": -3.333,
+      "misclassified": [
+        "arith-e04",
+        "arith-e09",
+        "arith-e14",
+        "arith-e15",
+        "arith-e18",
+        "arith-m05",
+        "arith-m06",
+        "arith-m07",
+        "arith-m08",
+        "arith-m09",
+        "arith-m10",
+        "arith-m11",
+        "arith-m12",
+        "arith-m13",
+        "arith-m14",
+        "arith-m15",
+        "arith-m16",
+        "arith-m17",
+        "arith-m18",
+        "arith-m19",
+        "arith-m20",
+        "arith-h01",
+        "arith-h02",
+        "arith-h03",
+        "arith-h04",
+        "arith-h06",
+        "arith-h07",
+        "arith-h08",
+        "arith-h09",
+        "arith-h10",
+        "arith-h11",
+        "arith-h12",
+        "arith-h13",
+        "arith-h14",
+        "arith-h15",
+        "arith-h16",
+        "arith-h17",
+        "arith-h18",
+        "arith-h19",
+        "arith-h20"
+      ],
+      "dtype": "gguf:Q4_0(144)+F32(121)+Q3_K(24)+Q8_0(1)",
+      "categories": {
+        "arith-add": {
+          "correct": 9,
+          "total": 15
+        },
+        "arith-sub": {
+          "correct": 4,
+          "total": 15
+        },
+        "arith-mul": {
+          "correct": 3,
+          "total": 15
+        },
+        "arith-div": {
+          "correct": 4,
+          "total": 15
+        }
+      },
+      "regressed": [
+        "arith-e14",
+        "arith-e15",
+        "arith-m05",
+        "arith-m19",
+        "arith-h03"
+      ],
+      "recovered": [
+        "arith-e06",
+        "arith-e07",
+        "arith-e08",
+        "arith-e10",
+        "arith-e17",
+        "arith-e20",
+        "arith-m02"
+      ],
+      "drop_ci_95": [
+        -15.0,
+        8.333
+      ],
+      "drop_significant": false
+    },
+    {
+      "precision": "q2_k",
+      "accuracy": 0.4167,
+      "correct": 25,
+      "total": 60,
+      "seconds": 5.445,
+      "drop_points": -11.667,
+      "misclassified": [
+        "arith-e04",
+        "arith-e08",
+        "arith-e10",
+        "arith-e14",
+        "arith-e17",
+        "arith-e20",
+        "arith-m05",
+        "arith-m06",
+        "arith-m07",
+        "arith-m08",
+        "arith-m09",
+        "arith-m10",
+        "arith-m11",
+        "arith-m12",
+        "arith-m13",
+        "arith-m15",
+        "arith-m16",
+        "arith-m17",
+        "arith-m18",
+        "arith-m20",
+        "arith-h02",
+        "arith-h04",
+        "arith-h07",
+        "arith-h08",
+        "arith-h09",
+        "arith-h10",
+        "arith-h11",
+        "arith-h12",
+        "arith-h14",
+        "arith-h15",
+        "arith-h16",
+        "arith-h17",
+        "arith-h18",
+        "arith-h19",
+        "arith-h20"
+      ],
+      "dtype": "gguf:F32(121)+Q4_0(120)+Q3_K(24)+Q5_0(24)+Q8_0(1)",
+      "categories": {
+        "arith-add": {
+          "correct": 11,
+          "total": 15
+        },
+        "arith-sub": {
+          "correct": 4,
+          "total": 15
+        },
+        "arith-mul": {
+          "correct": 6,
+          "total": 15
+        },
+        "arith-div": {
+          "correct": 4,
+          "total": 15
+        }
+      },
+      "regressed": [
+        "arith-e14",
+        "arith-m05"
+      ],
+      "recovered": [
+        "arith-e06",
+        "arith-e07",
+        "arith-e09",
+        "arith-e18",
+        "arith-m02",
+        "arith-m14",
+        "arith-h01",
+        "arith-h06",
+        "arith-h13"
+      ],
+      "drop_ci_95": [
+        -21.667,
+        -1.667
+      ],
+      "drop_significant": false
+    }
+  ],
+  "worst_drop_points": 1.667,
+  "max_drop_points": 5.0,
+  "min_accuracy": null,
+  "baseline_below_floor": false,
+  "floor_failure": null,
+  "points_per_case": 1.6666666666666667,
+  "tolerance_reachable": true,
+  "granularity_warning": null,
+  "statistics": {
+    "method": "paired percentile bootstrap",
+    "resamples": 10000,
+    "alpha": 0.05,
+    "seed": 0
+  },
+  "require_significance": false,
+  "significance_note": null,
+  "verdict": "pass",
+  "gguf_kl": {
+    "q8_0": {
+      "n_prompts": 60,
+      "mean_forward_kl": 0.005411279192605484,
+      "max_forward_kl": 0.02280151556475215,
+      "mean_reverse_kl": 0.005300943705233578,
+      "mean_js_divergence": 0.001335150208632264,
+      "max_abs_logit_diff": 1.870652198791504,
+      "top1_agreement": 0.9666666666666667
+    },
+    "q6_k": {
+      "n_prompts": 60,
+      "mean_forward_kl": 0.016648954795151952,
+      "max_forward_kl": 0.051972268817945866,
+      "mean_reverse_kl": 0.015314077665500987,
+      "mean_js_divergence": 0.00391271430780044,
+      "max_abs_logit_diff": 2.622090458869934,
+      "top1_agreement": 0.95
+    },
+    "q4_k_m": {
+      "n_prompts": 60,
+      "mean_forward_kl": 0.05918610980996588,
+      "max_forward_kl": 0.1926885363080796,
+      "mean_reverse_kl": 0.06360816448476583,
+      "mean_js_divergence": 0.014647626539639365,
+      "max_abs_logit_diff": 5.45172643661499,
+      "top1_agreement": 0.9333333333333333
+    },
+    "q3_k_s": {
+      "n_prompts": 60,
+      "mean_forward_kl": 0.4537976565558738,
+      "max_forward_kl": 1.3690201395177302,
+      "mean_reverse_kl": 0.31949442661795563,
+      "mean_js_divergence": 0.07816937913923884,
+      "max_abs_logit_diff": 12.805027961730957,
+      "top1_agreement": 0.8833333333333333
+    },
+    "q2_k": {
+      "n_prompts": 60,
+      "mean_forward_kl": 0.2964482762782108,
+      "max_forward_kl": 0.9897407434741674,
+      "mean_reverse_kl": 0.33028979162902344,
+      "mean_js_divergence": 0.06629937939011966,
+      "max_abs_logit_diff": 10.721503496170044,
+      "top1_agreement": 0.7833333333333333
+    }
+  }
+}

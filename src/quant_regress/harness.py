@@ -338,6 +338,9 @@ def _measured_dtype(model) -> str:
     """
     if model is None:
         return ""
+    explicit = getattr(model, "measured_dtype", None)
+    if isinstance(explicit, str) and explicit:
+        return explicit
     named_modules = getattr(model, "named_modules", None)
     walk = cast(Iterable, named_modules() if callable(named_modules) else ())
     for _, mod in walk:
@@ -381,6 +384,7 @@ class QuantHarness:
         progress: Callable[[int, int, str], None] | None = None,
         model_name: str | None = None,
         response_cache_dir: str | None = None,
+        supported_precisions: Sequence[str] | None = SUPPORTED_PRECISIONS,
     ):
         self._default_scorer = scorer is None
         if scorer is None:
@@ -396,6 +400,9 @@ class QuantHarness:
         # passes a stderr writer; a library caller can leave it unset.
         self._progress = progress
         self._cache = _ResponseCache(response_cache_dir, model_name)
+        self._supported_precisions = (
+            tuple(supported_precisions) if supported_precisions is not None else None
+        )
 
     # -- public -----------------------------------------------------------
     def _matches_default(self, pred: str, case: Case) -> bool:
@@ -420,11 +427,12 @@ class QuantHarness:
         so without a floor a useless model produces a green build. It is a
         fraction in [0, 1] (0.5 means 50%), not percentage points.
         """
-        for p in (baseline_precision, *candidate_precisions):
-            if p not in SUPPORTED_PRECISIONS:
-                raise ValueError(
-                    f"unsupported precision {p!r}; supported: {SUPPORTED_PRECISIONS}"
-                )
+        if self._supported_precisions is not None:
+            for p in (baseline_precision, *candidate_precisions):
+                if p not in self._supported_precisions:
+                    raise ValueError(
+                        f"unsupported precision {p!r}; supported: {self._supported_precisions}"
+                    )
         if baseline_precision in candidate_precisions:
             raise ValueError(
                 f"baseline precision {baseline_precision!r} must not appear in "
