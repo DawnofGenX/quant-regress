@@ -4,6 +4,61 @@ All notable changes to quant-regress. This project is pre-1.0 stable in API but 
 `v1` GitHub Action tag is what users are told to pin, so **action-visible changes are
 called out here as breaking**.
 
+## 1.4.0
+
+### Added — GGUF + CUDA backend with a full-vocab KL gate
+
+- **`--backend gguf`** — a C++20/CUDA engine (`cpp/`, built against `llama.cpp`)
+  that scores quantized GGUF checkpoints on GPU, with a pybind11 module for the
+  Python CLI and a standalone `quant-regress-gguf` binary. The default `hf`
+  backend is unchanged.
+- **`--gguf-map precision=path,...`** — explicit precision → GGUF file mapping;
+  the existing `--precisions`/`--baseline-precision` names are resolved against
+  it (`f16`, `q8_0`, `q6_k`, `q4_k_m`, `q3_k_s`, `q2_k`, ...).
+- **`measured_dtype`** — reads the GGUF v2/v3 binary tensor table in C++ and
+  records the actual `ggml_type` distribution instead of trusting filenames;
+  a `q4_k_m` file on Qwen2.5-0.5B turned out to be
+  `Q5_0(132)+F32(121)+Q8_0(13)+Q4_K(12)+Q6_K(12)`.
+- **Full-vocab CUDA KL divergence** — `kl_divergence.cu` computes forward KL,
+  reverse KL, Jensen–Shannon divergence and top-1 agreement over the whole
+  vocabulary (3-pass, float64-accumulated). `--max-kl` turns the mean forward
+  KL into a failure gate; the report gets a `CUDA Full-Vocab KL Divergence vs
+  baseline` table.
+- **Committed measurements** — `results/gguf_classify_ladder.json` and
+  `results/gguf_arith_ladder.json` (Qwen2.5-0.5B-Instruct, RTX 5090 Laptop,
+  CUDA 12.8) and [`docs/gguf_cuda_backend.md`](docs/gguf_cuda_backend.md).
+  Notable: `q2_k` still scores 78.3% with `--scorer contains` while its
+  `mean_fwd_kl` is 2.45 and top-1 agreement is 3.3% — the case for `--max-kl`.
+  Building the extension (`cmake -B build -G Ninja && cmake --build build`) is
+  required before `--backend gguf` works; the pure-Python install is unaffected.
+
+### Added — an independent lm-eval perplexity baseline, and a retracted claim
+
+- **`quant_regress.lm_eval_baseline`** + `scripts/regen_lm_eval_baseline.py` —
+  measures `Qwen/Qwen2.5-0.5B-Instruct` on `wikitext` (5 documents, lm-eval
+  0.4.13): fp32 word perplexity **17.0159** vs dynamic INT8 **243.4676**
+  (+226.4517 points against a 2.0-point kill threshold). Committed under
+  `results/lm_eval_fp32.json` / `results/lm_eval_int8.json` and written up in
+  [`docs/lm_eval_baseline.md`](docs/lm_eval_baseline.md).
+- **The earlier claim is retracted.** README used to say token-level proxies
+  such as perplexity/KL "routinely report that a quantized model is fine";
+  on this checkpoint and path the proxy *does* detect the collapse. The repo
+  now says task accuracy is necessary because it measures the capability you
+  care about, and whether a token-level proxy notices is empirical — not a
+  slogan.
+- `evaluate_delta()` encodes the kill rule and `tests/test_lm_eval_baseline.py`
+  guards both the committed artifacts and the verdict direction.
+
+### Docs
+
+- CI / PyPI / Python / license badges in the README.
+
+### Action surface
+
+Unchanged: `action.yml` inputs and defaults, exit codes and the `hf` backend are
+identical to 1.3.0. The GGUF engine is CLI-only and opt-in, so `@v1` consumers
+see no behavioural change.
+
 ## 1.3.0
 
 ### Added — the drop now carries an error bar
