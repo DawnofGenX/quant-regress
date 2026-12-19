@@ -229,7 +229,8 @@ not `2`: the tool measured correctly and the answer is no. See
 - **CPU only.** `quantize_dynamic` emits CPU-only quantized kernels; moving the
   model to CUDA raises at forward time. GitHub-hosted runners have no GPU, so
   this is not a limitation in CI — but it does mean GPU-only quantizers
-  (AWQ/GPTQ/GGUF) are out of scope for v1.
+  (AWQ/GPTQ) are out of scope on the default PyTorch path; GGUF models on a CUDA
+  GPU are served by the separate `--backend gguf` engine below.
 - **Not every architecture can be quantized by this method, and the action
   refuses rather than lying.** `quantize_dynamic` only replaces module types in
   torch's own mapping table, which covers `nn.Linear`. Architectures whose
