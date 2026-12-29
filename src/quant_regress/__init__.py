@@ -1,13 +1,45 @@
-"""quant-regress — task-level regression testing for quantized models.
+"""quant-regress — zero-GPU paired statistical regression gate for LLM eval artifacts."""
 
-Perplexity and token-level metrics do not reliably detect the damage
-quantization does at the margins. This package measures task accuracy
-before and after quantization so a regression fails a build instead of
-shipping.
-"""
+__version__ = "2.0.0"
 
-__version__ = "1.4.0"
+from .gate import (
+    DiffError,
+    DiffReport,
+    GatePolicy,
+    MetricDiff,
+    Verdict,
+    diff_artifacts,
+    diff_series,
+)
+from .loaders import LoaderError, SampleItem, SampleSeries, SeriesKey, load_artifact
+from .render import (
+    render_json,
+    render_junit,
+    render_markdown,
+    render_text,
+    report_to_dict,
+)
+from .stats import mcnemar_exact_pvalue, paired_bootstrap_ci
 
-from .harness import QuantHarness, ComparisonResult, Verdict
-
-__all__ = ["QuantHarness", "ComparisonResult", "Verdict", "__version__"]
+__all__ = [
+    "DiffError",
+    "DiffReport",
+    "GatePolicy",
+    "LoaderError",
+    "MetricDiff",
+    "SampleItem",
+    "SampleSeries",
+    "SeriesKey",
+    "Verdict",
+    "__version__",
+    "diff_artifacts",
+    "diff_series",
+    "load_artifact",
+    "mcnemar_exact_pvalue",
+    "paired_bootstrap_ci",
+    "render_json",
+    "render_junit",
+    "render_markdown",
+    "render_text",
+    "report_to_dict",
+]

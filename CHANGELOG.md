@@ -1,8 +1,60 @@
 # Changelog
 
-All notable changes to quant-regress. This project is pre-1.0 stable in API but the
-`v1` GitHub Action tag is what users are told to pin, so **action-visible changes are
-called out here as breaking**.
+All notable changes to quant-regress. This project follows semantic versioning.
+
+## 2.0.0
+
+### Breaking — Zero-GPU artifact regression gate pivot
+
+- **Removed v1 in-process inference backends** (`adapter.py`, `evalset.py`,
+  `harness.py`, `gguf_backend.py`, `lm_eval_baseline.py`, `cpp/`, `evals/`,
+  `results/`, `scripts/`, and `torch`/`transformers` dependencies). The v1
+  codebase remains permanently preserved on git tag `v1.4.0`. See
+  [`docs/adr/0001-v2-artifact-gate.md`](docs/adr/0001-v2-artifact-gate.md).
+- **Replaced CLI with `quant-regress diff BASELINE CANDIDATE`** targeting
+  paired sample logs instead of loading models inside CI.
+- **Updated GitHub Action (`action.yml` / `quant_regress.action` / `Dockerfile`)**
+  to a pure `python:3.12-slim` + `numpy` image with no shell `entrypoint.sh`,
+  backed by a single shared option table (`quant_regress.options`). Inputs:
+  `baseline`, `candidate`, `max-drop`, `min-baseline`, `metric`, `filter`,
+  `higher-is-better`, `lower-is-better`, `require-significance`,
+  `strict-granularity`, `strict-prompts`, `allow-partial`, `output-format`,
+  `report-path`, `junit-path`, and `summary-file`.
+
+### Added
+
+- **`GLOSSARY.md`** — canonical domain language (`Eval Artifact`,
+  `Series Key`, `Sample Series`, `Gate Policy`, `Degradation`, `Diff Report`,
+  `Verdict`).
+- **`quant_regress.bfcl`** — pure-stdlib BFCL v3/v4 `*_score.json` loader
+  supporting official failed-only JSONL, full-row JSONL, JSON arrays, and
+  headerless per-item JSONL, decomposing failures into 4 lower-is-better
+  percentage-point buckets (`syntax_schema_break`, `silent_arg_drift`,
+  `abstention_collapse`, `state_cascade`, plus `other_failure` for unrecognized
+  error types).
+- **`quant_regress.loaders`** — streaming line-by-line ingestion for
+  `lm-eval --log_samples` (single files and nested
+  `<output>/<model>/samples_*.jsonl` directories, multi-filter separation,
+  ambiguous-task detection), BFCL v3/v4 `*_score.json`, and generic paired JSONL
+  (`id` + `score`/`correct`), unified behind `SeriesKey` and a shared accumulator.
+- **`quant_regress.stats`** — chunked vectorized NumPy paired percentile
+  bootstrap CIs (`paired_bootstrap_ci`) and overflow-safe exact two-sided
+  McNemar's test (`mcnemar_exact_pvalue`).
+- **`quant_regress.gate`** — immutable, upfront-validated `GatePolicy`
+  (failing fast pre-I/O including under `--dry-run`), staged `diff_series`
+  (align/hash → measure/test → verdict), hard `doc_hash`/`target_hash`
+  integrity checks, `prompt_hash` drift warnings (`--strict-prompts`), built-in
+  polarity and unit/scale safety (percentage points for `[0, 1]`
+  higher-is-better metrics, raw delta otherwise), baseline floors, granularity
+  checks, and `regressed_ids`/`recovered_ids`.
+- **`quant_regress.render`** — pure rendering module for JSON (alpha-honest
+  `ci` + `confidence_level`), text, Markdown, and JUnit XML (`ci_<pct>_<label>`).
+- **`quant_regress.options` & `quant_regress.action`** — single option table
+  and pure-Python Docker/GitHub Action entrypoint invoking `cli.main`
+  in-process.
+- **Bundled `examples/` fixtures** (`lm_eval_baseline`,
+  `lm_eval_candidate_pass`, `lm_eval_candidate_fail`) and self-test Docker
+  smoke checks for exit codes `0`, `1`, and `2`.
 
 ## 1.4.0
 

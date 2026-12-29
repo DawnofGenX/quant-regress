@@ -1,82 +1,140 @@
-"""Paired bootstrap confidence interval for the accuracy drop.
+"""Vectorized NumPy paired statistical tests for eval artifact diffs.
 
-Why paired: both arms answer the *same* cases in the same order, so the
-per-case outcomes are dependent. Resampling the two arms independently
-(unpaired) would treat baseline and candidate as if they came from
-different eval sets and would overstate the interval. We draw one
-bootstrap sample of case indices per replicate and score both arms on it.
-
-Why bootstrap: the metric is a difference of two proportions on a small n,
-and the sampling distribution is not normal near 0% or 100% (where the
-variance of a proportion collapses). A normal / Wald interval would put
-mass outside [0, 100] and misstate coverage; the percentile bootstrap
-makes no distributional assumption beyond the observed cases.
+Why paired: baseline and candidate answer the exact same documents/items, so
+their outcomes are positively correlated. Resampling both arms independently
+treats them as unrelated samples and inflates the standard error of the diff.
+Resampling case indices once and computing the mean paired degradation runs in
+milliseconds even on 14,000+ item benchmarks (e.g. MMLU) when chunked in NumPy.
 """
+
 from __future__ import annotations
 
-import random
+import math
 from typing import Sequence
 
+import numpy as np
 
-def paired_bootstrap_drop_ci(
-    baseline_hits: Sequence[int],
-    candidate_hits: Sequence[int],
+
+def _to_finite_1d(values: Sequence[float] | np.ndarray, name: str) -> np.ndarray:
+    arr = np.asarray(values, dtype=np.float64)
+    if arr.ndim != 1:
+        raise ValueError(f"{name} must be a 1D sequence, got shape {arr.shape}")
+    if arr.size == 0:
+        raise ValueError(f"{name} must be non-empty")
+    if not np.all(np.isfinite(arr)):
+        raise ValueError(f"{name} contains non-finite values (NaN or inf)")
+    return arr
+
+
+def is_binary_array(values: np.ndarray) -> bool:
+    """True iff ``values`` is non-empty and every element is exactly 0 or 1."""
+    return bool(values.size > 0 and np.all((values == 0.0) | (values == 1.0)))
+
+
+def paired_bootstrap_ci(
+    baseline: Sequence[float] | np.ndarray,
+    candidate: Sequence[float] | np.ndarray,
     *,
+    higher_is_better: bool = True,
+    scale: float = 1.0,
     resamples: int = 10_000,
     alpha: float = 0.05,
     seed: int = 0,
 ) -> tuple[float, float]:
-    """Paired percentile bootstrap CI for the drop in accuracy (points).
+    """Paired percentile bootstrap CI for signed degradation.
 
-    ``hits`` are per-case 0/1 correctness vectors aligned by case index.
-    Each replicate recomputes ``(mean(baseline) - mean(candidate)) * 100``,
-    i.e. the drop in points (positive means the candidate got worse). The
-    returned interval is the percentile interval at ``alpha/2`` and
-    ``1 - alpha/2`` of those replicate drops.
+    Positive values always mean the candidate degraded relative to baseline:
+    * ``higher_is_better=True``:  ``(baseline - candidate) * scale``
+    * ``higher_is_better=False``: ``(candidate - baseline) * scale``
     """
-    if len(baseline_hits) != len(candidate_hits):
+    base = _to_finite_1d(baseline, "baseline")
+    cand = _to_finite_1d(candidate, "candidate")
+    if base.size != cand.size:
         raise ValueError(
-            "baseline_hits and candidate_hits must have the same length "
-            f"(got {len(baseline_hits)} and {len(candidate_hits)})"
+            "baseline and candidate must have the same length "
+            f"(got {base.size} and {cand.size})"
         )
-    if len(baseline_hits) == 0:
-        raise ValueError("baseline_hits and candidate_hits must be non-empty")
-    if resamples < 1:
-        raise ValueError(f"resamples must be >= 1, got {resamples}")
-    if not (0.0 < alpha < 1.0):
-        raise ValueError(f"alpha must be in (0, 1), got {alpha}")
-    for hits in (baseline_hits, candidate_hits):
-        for h in hits:
-            if h not in (0, 1):
-                raise ValueError(
-                    f"hits must be 0 or 1, got {h!r}"
-                )
+    if not math.isfinite(scale) or scale <= 0.0:
+        raise ValueError(f"scale must be finite and > 0, got {scale!r}")
+    if isinstance(resamples, bool) or int(resamples) < 1:
+        raise ValueError(f"resamples must be >= 1, got {resamples!r}")
+    resamples = int(resamples)
+    if not (0.0 < alpha < 1.0) or not math.isfinite(alpha):
+        raise ValueError(f"alpha must be in (0, 1), got {alpha!r}")
 
-    n = len(baseline_hits)
-    base = [int(x) for x in baseline_hits]
-    cand = [int(x) for x in candidate_hits]
+    diffs = (base - cand) * scale if higher_is_better else (cand - base) * scale
+    n = diffs.size
 
-    rng = random.Random(seed)
-    drops: list[float] = []
-    for _ in range(resamples):
-        indices = [rng.randrange(n) for _ in range(n)]
-        mb = sum(base[i] for i in indices) / n
-        mc = sum(cand[i] for i in indices) / n
-        drops.append((mb - mc) * 100.0)
+    # Fast path: identical paired vectors have zero variance.
+    if np.all(diffs == diffs[0]):
+        val = float(diffs[0])
+        return (val, val)
 
-    drops.sort()
+    rng = np.random.default_rng(seed)
+    boot_means = np.empty(resamples, dtype=np.float64)
 
-    def percentile(p: float) -> float:
-        if resamples == 1:
-            return drops[0]
-        h = (resamples - 1) * p
-        lo = int(h // 1)
-        if lo >= resamples - 1:
-            lo = resamples - 2
-        hi = lo + 1
-        frac = h - lo
-        return drops[lo] * (1.0 - frac) + drops[hi] * frac
+    # Bound temporary index matrix memory to ~16 MB (2M int64 entries).
+    chunk_size = max(1, min(resamples, 2_000_000 // max(n, 1)))
+    offset = 0
+    while offset < resamples:
+        end = min(resamples, offset + chunk_size)
+        size = end - offset
+        idx = rng.integers(0, n, size=(size, n))
+        boot_means[offset:end] = diffs[idx].mean(axis=1)
+        offset = end
 
-    low = percentile(alpha / 2.0)
-    high = percentile(1.0 - alpha / 2.0)
-    return (low, high)
+    low, high = np.percentile(boot_means, [alpha / 2.0 * 100.0, (1.0 - alpha / 2.0) * 100.0])
+    return (float(low), float(high))
+
+
+def _log_binom_pmf(i: int, m: int) -> float:
+    return (
+        math.lgamma(m + 1)
+        - math.lgamma(i + 1)
+        - math.lgamma(m - i + 1)
+        - m * math.log(2.0)
+    )
+
+
+def mcnemar_exact_pvalue(
+    baseline: Sequence[float] | np.ndarray,
+    candidate: Sequence[float] | np.ndarray,
+    *,
+    higher_is_better: bool = True,
+) -> tuple[int, int, float]:
+    """Exact two-sided McNemar test on paired binary (0/1) outcomes.
+
+    Returns ``(regressed, recovered, p_value)`` where:
+    * For ``higher_is_better=True``:
+      ``regressed = count(base==1 & cand==0)``, ``recovered = count(base==0 & cand==1)``.
+    * For ``higher_is_better=False``:
+      ``regressed = count(base==0 & cand==1)``, ``recovered = count(base==1 & cand==0)``.
+    """
+    base = _to_finite_1d(baseline, "baseline")
+    cand = _to_finite_1d(candidate, "candidate")
+    if base.size != cand.size:
+        raise ValueError(
+            "baseline and candidate must have the same length "
+            f"(got {base.size} and {cand.size})"
+        )
+    if not is_binary_array(base) or not is_binary_array(cand):
+        raise ValueError("mcnemar_exact_pvalue requires binary (0/1) values")
+
+    if higher_is_better:
+        regressed = int(np.sum((base == 1.0) & (cand == 0.0)))
+        recovered = int(np.sum((base == 0.0) & (cand == 1.0)))
+    else:
+        regressed = int(np.sum((base == 0.0) & (cand == 1.0)))
+        recovered = int(np.sum((base == 1.0) & (cand == 0.0)))
+
+    m = regressed + recovered
+    if m == 0:
+        return (0, 0, 1.0)
+
+    k = min(regressed, recovered)
+    # Sum exact binomial tail in log-space to avoid overflow for large m.
+    log_terms = [_log_binom_pmf(i, m) for i in range(k + 1)]
+    max_log = max(log_terms)
+    tail = math.exp(max_log) * sum(math.exp(lt - max_log) for lt in log_terms)
+    p_value = min(1.0, 2.0 * tail)
+    return (regressed, recovered, float(p_value))

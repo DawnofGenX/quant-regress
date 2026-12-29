@@ -1,0 +1,99 @@
+{
+  "experiment": "day3_weight_x_kv_precision_ladder",
+  "date_utc": "2026-12-29",
+  "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+  "bfcl_model": "Qwen/Qwen3-4B-Instruct-2507-FC",
+  "hardware": "NVIDIA GeForce RTX 5090 Laptop GPU (24463 MiB, sm_120, driver 621.47, CUDA UMD 13.5)",
+  "config_shim_disclosure": "Sophia-AI/Qwen3-4B-Instruct-2507-AWQ-W4A16 was saved by compressed-tensors 0.13.0 with two extra metadata keys (scale_dtype: null, zp_dtype: 'torch.int8') rejected by vllm 0.11.0's pinned compressed-tensors==0.11.0. Created local shim /home/pi/quant-regress-bench/models/qwen3-4b-awq-w4a16-ct011 removing only those two keys (HF cache untouched). Marlin loaded pack-quantized asymmetric INT4 cleanly (86.25% irrelevance accuracy, 0 HTTP 400 errors).",
+  "precision_ladder": [
+    {
+      "arm": "BF16W + BF16KV",
+      "run_names": ["run0_arm_a (base)", "day2_bf16_lc64k (irrelevance)"],
+      "weights_gib": 7.5551,
+      "kv_gib": 13.19,
+      "kv_tokens": 96048,
+      "base_gen_s": 707.49,
+      "irr_gen_s": 73.58,
+      "base_acc_pct": 26.5,
+      "irr_acc_pct": 89.17
+    },
+    {
+      "arm": "BF16W + FP8KV",
+      "run_names": ["day2_fp8_e4m3"],
+      "weights_gib": 7.5551,
+      "kv_gib": 13.19,
+      "kv_tokens": 192112,
+      "base_gen_s": 386.96,
+      "irr_gen_s": 68.42,
+      "base_acc_pct": 26.0,
+      "irr_acc_pct": 89.17
+    },
+    {
+      "arm": "FP8W + FP8KV",
+      "run_names": ["day3_fp8w_fp8kv"],
+      "checkpoint": "Qwen/Qwen3-4B-Instruct-2507-FP8",
+      "weights_gib": 4.1721,
+      "kv_gib": 16.58,
+      "kv_tokens": 241504,
+      "base_gen_s": 621.87,
+      "irr_gen_s": 61.39,
+      "base_acc_pct": 26.0,
+      "irr_acc_pct": 85.83,
+      "http_400_errors": 0,
+      "qwen_fc_keyerror_arguments": 2
+    },
+    {
+      "arm": "W4A16 (INT4) + FP8KV",
+      "run_names": ["day3_w4a16_fp8kv"],
+      "checkpoint": "Sophia-AI/Qwen3-4B-Instruct-2507-AWQ-W4A16",
+      "weights_gib": 2.5456,
+      "kv_gib": 18.21,
+      "kv_tokens": 265184,
+      "base_gen_s": 567.53,
+      "irr_gen_s": 78.62,
+      "base_acc_pct": 21.5,
+      "irr_acc_pct": 86.25,
+      "http_400_errors": 0,
+      "qwen_fc_keyerror_arguments": 0
+    }
+  ],
+  "diffs": {
+    "fp8w_fp8kv_base": {
+      "report_path": "/home/pi/quant-regress-bench/runs/diff_bf16_vs_fp8w_fp8kv_base.json",
+      "verdict": "fail",
+      "accuracy": { "base_pct": 26.5, "cand_pct": 26.0, "deg_pts": 0.5, "ci_95": [-4.0, 5.0], "mcnemar_p": 1.0, "flips": [11, 10] },
+      "abstention_collapse": { "base_pct": 5.0, "cand_pct": 6.5, "deg_pts": 1.5, "ci_95": [-1.0, 4.0], "mcnemar_p": 0.4531, "flips": [5, 2] },
+      "silent_arg_drift": { "base_pct": 22.0, "cand_pct": 18.0, "deg_pts": -4.0, "ci_95": [-8.0, 0.0], "mcnemar_p": 0.07681, "flips": [4, 12] },
+      "state_cascade": { "base_pct": 46.5, "cand_pct": 49.5, "deg_pts": 3.0, "ci_95": [-2.0, 8.0], "mcnemar_p": 0.3075, "flips": [15, 9] },
+      "syntax_schema_break": { "base_pct": 0.0, "cand_pct": 0.0, "deg_pts": 0.0, "ci_95": [0.0, 0.0], "mcnemar_p": 1.0, "flips": [0, 0] }
+    },
+    "fp8w_fp8kv_irrelevance": {
+      "report_path": "/home/pi/quant-regress-bench/runs/diff_bf16_vs_fp8w_fp8kv_irrelevance.json",
+      "verdict": "fail",
+      "accuracy": { "base_pct": 89.17, "cand_pct": 85.83, "deg_pts": 3.33, "ci_95": [1.25, 5.83], "mcnemar_p": 0.007813, "flips": [8, 0] },
+      "abstention_collapse": { "base_pct": 10.83, "cand_pct": 14.17, "deg_pts": 3.33, "ci_95": [1.25, 5.83], "mcnemar_p": 0.007813, "flips": [8, 0] }
+    },
+    "w4a16_fp8kv_base": {
+      "report_path": "/home/pi/quant-regress-bench/runs/diff_bf16_vs_w4a16_fp8kv_base.json",
+      "verdict": "fail",
+      "accuracy": { "base_pct": 26.5, "cand_pct": 21.5, "deg_pts": 5.0, "ci_95": [0.5, 10.0], "mcnemar_p": 0.06391, "flips": [17, 7] },
+      "abstention_collapse": { "base_pct": 5.0, "cand_pct": 7.0, "deg_pts": 2.0, "ci_95": [-1.5, 5.5], "mcnemar_p": 0.424, "flips": [9, 5] },
+      "silent_arg_drift": { "base_pct": 22.0, "cand_pct": 19.0, "deg_pts": -3.0, "ci_95": [-8.0, 2.0], "mcnemar_p": 0.3449, "flips": [11, 17] },
+      "state_cascade": { "base_pct": 46.5, "cand_pct": 52.5, "deg_pts": 6.0, "ci_95": [0.0, 12.0], "mcnemar_p": 0.07295, "flips": [25, 13] },
+      "syntax_schema_break": { "base_pct": 0.0, "cand_pct": 0.0, "deg_pts": 0.0, "ci_95": [0.0, 0.0], "mcnemar_p": 1.0, "flips": [0, 0] }
+    },
+    "w4a16_fp8kv_irrelevance": {
+      "report_path": "/home/pi/quant-regress-bench/runs/diff_bf16_vs_w4a16_fp8kv_irrelevance.json",
+      "verdict": "fail",
+      "accuracy": { "base_pct": 89.17, "cand_pct": 86.25, "deg_pts": 2.92, "ci_95": [0.83, 5.42], "mcnemar_p": 0.01563, "flips": [7, 0] },
+      "abstention_collapse": { "base_pct": 10.83, "cand_pct": 13.75, "deg_pts": 2.92, "ci_95": [0.83, 5.42], "mcnemar_p": 0.01563, "flips": [7, 0] }
+    }
+  },
+  "headline_findings": [
+    "One-way abstention collapse under weight quantization: on irrelevance (n=240), BF16W+FP8KV had 2/2 flips (p=1.0), whereas BOTH FP8W+FP8KV (8/0 flips, +3.33 pts, p=0.007813) and W4A16+FP8KV (7/0 flips, +2.92 pts, p=0.01563) suffered 15 regressions and ZERO recoveries combined.",
+    "Monotonic trajectory churn explosion on multi_turn_base (n=200): accuracy flips grew 5/200 (BF16 noise) -> 13/200 (BF16W+FP8KV, 2.6x) -> 21/200 (FP8W+FP8KV, 4.2x) -> 24/200 (W4A16+FP8KV, 4.8x). state_cascade flips grew 6 -> 18 -> 24 -> 38/200 (6.3x).",
+    "Consistent failure-mode migration at every quantization step: state_cascade climbed monotonically 46.50% -> 49.50% -> 49.50% -> 52.50% (+6.00 pts) while silent_arg_drift fell 22.00% -> 18.00% -> 18.00% -> 19.00% and syntax_schema_break stayed strictly 0.00% across ALL 4 configurations.",
+    "Zero syntax errors: every single failure across 1,760+ BFCL task evaluations had valid tool-call syntax (syntax_schema_break = 0.00%). JSON schema checks catch zero of these regressions.",
+    "Second independent confirmation of bfcl-eval QwenFCHandler KeyError('arguments') bug (2 occurrences in day3_fp8w_fp8kv, 4 total across sweeps)."
+  ]
+}

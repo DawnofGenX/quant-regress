@@ -1,133 +1,107 @@
 name: "quant-regress"
-description: "Fail CI when quantization costs you task accuracy."
+description: "Zero-GPU paired statistical regression gate for LLM eval artifacts."
 author: "DawnofGenX"
 branding:
   icon: "alert-triangle"
   color: "red"
 
 inputs:
-  eval:
-    description: "Path to a JSONL task eval set (id, prompt, expected)."
+  baseline:
+    description: "Path to baseline sample JSONL, BFCL *_score.json, or eval output directory."
     required: true
-  model:
-    description: "HuggingFace model id, e.g. meta-llama/Llama-3.2-1B-Instruct."
+  candidate:
+    description: "Path to candidate sample JSONL, BFCL *_score.json, or eval output directory."
     required: true
-  precisions:
-    description: "Comma-separated candidate precisions."
+  metric:
+    description: "Comma-separated metric name(s) to compare (default: all shared)."
     required: false
-    default: "int8"
-  baseline-precision:
-    description: "Precision the candidates are compared against."
+    default: ""
+  filter:
+    description: "Comma-separated lm-eval filter name(s) to compare (default: all shared)."
     required: false
-    default: "fp32"
-  max-drop-points:
-    description: "Fail if accuracy drops more than this many points."
+    default: ""
+  max-drop:
+    description: "Maximum allowed degradation (percentage points for [0,1] metrics, raw delta otherwise)."
     required: false
     default: "2"
-  min-accuracy:
-    description: >-
-      Fail if the BASELINE scores below this fraction (0.5 = 50%). Optional;
-      without it only the drop is gated.
+  min-baseline:
+    description: "Optional baseline quality floor (fraction in [0,1] for 'pts' metrics)."
     required: false
     default: ""
-  max-new-tokens:
-    description: "Cap on generated tokens per case."
-    required: false
-    default: "32"
-  scorer:
-    description: >-
-      How a prediction is matched against `expected`: exact (normalised
-      equality) or contains.
-    required: false
-    default: "exact"
-  system-prompt:
-    description: "Optional system prompt prepended to every case."
+  higher-is-better:
+    description: "Comma-separated metric name(s) forced to higher-is-better polarity."
     required: false
     default: ""
-  labels:
-    description: >-
-      Comma-separated label names for a logits-only model with no id2label.
+  lower-is-better:
+    description: "Comma-separated metric name(s) forced to lower-is-better polarity."
     required: false
     default: ""
+  require-significance:
+    description: "true passes drops whose paired bootstrap CI includes zero."
+    required: false
+    default: "false"
+  strict-granularity:
+    description: "true exits 2 when max-drop is finer than one item for binary proportion metrics."
+    required: false
+    default: "false"
+  strict-prompts:
+    description: "true exits 2 on prompt_hash mismatch instead of warning."
+    required: false
+    default: "false"
+  allow-partial:
+    description: "true intersects shared item IDs instead of exiting 2 when item sets differ."
+    required: false
+    default: "false"
   output-format:
-    description: "text (default), json, or junit for a CI test-results pane."
+    description: "text (default), json, or junit."
     required: false
     default: "text"
-  junit-path:
-    description: "Where to write JUnit XML when output-format is junit."
-    required: false
-    default: ""
   report-path:
     description: "Where to write the JSON report."
     required: false
     default: "quant-regress-report.json"
-  hf-token:
-    description: >-
-      HF access token for a gated model. Leave empty to use the HF_TOKEN
-      repository secret instead -- the value is never printed.
-    required: false
-    default: ""
-  cache-dir:
-    description: "Optional HF cache directory."
-    required: false
-    default: ""
-  response-cache:
-    description: "Directory to cache raw generations per precision, so a rerun after a transient failure does not redo generation."
+  junit-path:
+    description: "Where to write JUnit XML when output-format is junit."
     required: false
     default: ""
   summary-file:
-    description: >-
-      Appends the comparison table to the GitHub step summary. `auto` means
-      `$GITHUB_STEP_SUMMARY`.
+    description: "Appends the markdown table to this file ('auto' means $GITHUB_STEP_SUMMARY)."
     required: false
     default: "auto"
-  require-significance:
-    description: >-
-      true enables --require-significance: a drop whose 95% confidence interval
-      includes zero is reported as PASS instead of FAIL. false (default) keeps
-      the gate on the point estimate.
-    required: false
-    default: "false"
+
 runs:
   using: "docker"
   image: "Dockerfile"
-  # Named arguments, in the order entrypoint.sh maps them. Positional args
-  # grew unreadable as flags were added; every value is now passed as
-  # --flag value so a new input is a one-line change in both files.
   args:
-    - --eval
-    - ${{ inputs.eval }}
-    - --model
-    - ${{ inputs.model }}
-    - --precisions
-    - ${{ inputs.precisions }}
-    - --baseline-precision
-    - ${{ inputs.baseline-precision }}
-    - --max-drop-points
-    - ${{ inputs.max-drop-points }}
-    - --min-accuracy
-    - ${{ inputs.min-accuracy }}
-    - --max-new-tokens
-    - ${{ inputs.max-new-tokens }}
-    - --scorer
-    - ${{ inputs.scorer }}
-    - --system-prompt
-    - ${{ inputs.system-prompt }}
-    - --labels
-    - ${{ inputs.labels }}
-    - --output-format
-    - ${{ inputs.output-format }}
-    - --junit-path
-    - ${{ inputs.junit-path }}
-    - --report
-    - ${{ inputs.report-path }}
-    - --hf-token
-    - ${{ inputs.hf-token }}
-    - --cache-dir
-    - ${{ inputs.cache-dir }}
-    - --response-cache
-    - ${{ inputs.response-cache }}
-    - --summary-file
-    - ${{ inputs.summary-file }}
+    - --baseline
+    - ${{ inputs.baseline }}
+    - --candidate
+    - ${{ inputs.candidate }}
+    - --metric
+    - ${{ inputs.metric }}
+    - --filter
+    - ${{ inputs.filter }}
+    - --max-drop
+    - ${{ inputs.max-drop }}
+    - --min-baseline
+    - ${{ inputs.min-baseline }}
+    - --higher-is-better
+    - ${{ inputs.higher-is-better }}
+    - --lower-is-better
+    - ${{ inputs.lower-is-better }}
     - --require-significance
     - ${{ inputs.require-significance }}
+    - --strict-granularity
+    - ${{ inputs.strict-granularity }}
+    - --strict-prompts
+    - ${{ inputs.strict-prompts }}
+    - --allow-partial
+    - ${{ inputs.allow-partial }}
+    - --output-format
+    - ${{ inputs.output-format }}
+    - --report
+    - ${{ inputs.report-path }}
+    - --junit-path
+    - ${{ inputs.junit-path }}
+    - --summary-file
+    - ${{ inputs.summary-file }}
