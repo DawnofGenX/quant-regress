@@ -1,0 +1,103 @@
+{
+  "run": "run0_bf16_repeatability_baseline",
+  "date_utc": "2026-12-29",
+  "hardware": {
+    "gpu": "NVIDIA GeForce RTX 5090 Laptop GPU",
+    "vram_total_mib": 24463,
+    "compute_capability": "12.0",
+    "driver_version": "621.47",
+    "cuda_umd_version": "13.5",
+    "thermal_note": "Sustained load throttled to ~88.8C / ~47.94 W during back-to-back runs (Arm B 1279.42s vs Arm A 707.49s, 1.81x slowdown)."
+  },
+  "environment": {
+    "python": "3.12.16",
+    "vllm": "0.11.0",
+    "torch": "2.8.0+cu128",
+    "transformers": "4.57.6",
+    "tokenizers": "0.22.2",
+    "huggingface_hub": "0.36.2",
+    "bfcl_eval": "2026.3.23",
+    "quant_regress_version": "2.0.0",
+    "pin_note": "vllm 0.11.0 lacked a <5 cap on transformers; pinned transformers==4.57.6, tokenizers==0.22.2, huggingface-hub==0.36.2."
+  },
+  "model": {
+    "hf_repo": "Qwen/Qwen3-4B-Instruct-2507",
+    "bfcl_registry_name": "Qwen/Qwen3-4B-Instruct-2507-FC",
+    "snapshot": "cdbee75f17c01a7cc42f958dc650907174af0554",
+    "weights_vram_gib": 7.5551,
+    "kv_cache_available_gib": 13.19,
+    "kv_cache_tokens": 96048,
+    "prefix_cache_hit_rate_observed": 0.984
+  },
+  "protocol": {
+    "category": "multi_turn_base",
+    "n_items": 200,
+    "temperature": 0.0,
+    "num_threads": 8,
+    "generation_config": "vllm",
+    "dtype": "bfloat16",
+    "kv_cache_dtype": "auto",
+    "max_model_len": 16384,
+    "gpu_memory_utilization": 0.88,
+    "max_num_seqs": 8,
+    "handler_note": "QwenFCHandler renders the Qwen chat template directly and calls /v1/completions (no --enable-auto-tool-choice)."
+  },
+  "timings": {
+    "server_startup_seconds": 60.0,
+    "run0_arm_a": {
+      "generate_seconds": 707.49,
+      "evaluate_seconds": 6.41
+    },
+    "run0_arm_b": {
+      "generate_seconds": 1279.42,
+      "evaluate_seconds": 5.56
+    }
+  },
+  "noise_floor_diff": {
+    "report_path": "/home/pi/quant-regress-bench/runs/run0_noise_floor.json",
+    "verdict": "pass",
+    "max_drop_pts": 2.0,
+    "metrics": {
+      "accuracy": {
+        "baseline_pct": 26.5,
+        "candidate_pct": 27.0,
+        "degradation_pts": -0.5,
+        "ci_95_pts": [-2.5, 1.5],
+        "mcnemar_p": 1.0,
+        "flips_reg_rec": [2, 3]
+      },
+      "abstention_collapse": {
+        "baseline_pct": 5.0,
+        "candidate_pct": 5.5,
+        "degradation_pts": 0.5,
+        "ci_95_pts": [0.0, 1.5],
+        "mcnemar_p": 1.0,
+        "flips_reg_rec": [1, 0]
+      },
+      "silent_arg_drift": {
+        "baseline_pct": 22.0,
+        "candidate_pct": 21.0,
+        "degradation_pts": -1.0,
+        "ci_95_pts": [-3.0, 1.0],
+        "mcnemar_p": 0.625,
+        "flips_reg_rec": [1, 3]
+      },
+      "state_cascade": {
+        "baseline_pct": 46.5,
+        "candidate_pct": 46.5,
+        "degradation_pts": 0.0,
+        "ci_95_pts": [-2.5, 2.5],
+        "mcnemar_p": 1.0,
+        "flips_reg_rec": [3, 3]
+      },
+      "syntax_schema_break": {
+        "baseline_pct": 0.0,
+        "candidate_pct": 0.0,
+        "degradation_pts": 0.0,
+        "ci_95_pts": [0.0, 0.0],
+        "mcnemar_p": 1.0,
+        "flips_reg_rec": [0, 0]
+      }
+    }
+  }
+}

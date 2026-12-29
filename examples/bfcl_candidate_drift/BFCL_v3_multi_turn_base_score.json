@@ -1,0 +1,13 @@
+{"accuracy": 0.7, "correct_count": 28, "total_count": 40}
+{"id": "multi_turn_base_3", "valid": false, "error_type": "ast_decoder:decoder_failed"}
+{"id": "multi_turn_base_7", "valid": false, "error_type": "value_error:param_value_mismatch"}
+{"id": "multi_turn_base_11", "valid": false, "error_type": "value_error:param_value_mismatch"}
+{"id": "multi_turn_base_14", "valid": false, "error_type": "multi_turn:execution_response_mismatch"}
+{"id": "multi_turn_base_19", "valid": false, "error_type": "value_error:param_value_mismatch"}
+{"id": "multi_turn_base_22", "valid": false, "error_type": "multi_turn:instance_state_mismatch"}
+{"id": "multi_turn_base_25", "valid": false, "error_type": "multi_turn:instance_state_mismatch"}
+{"id": "multi_turn_base_28", "valid": false, "error_type": "simple_function_checker:wrong_func_name"}
+{"id": "multi_turn_base_31", "valid": false, "error_type": "multi_turn:execution_response_mismatch"}
+{"id": "multi_turn_base_33", "valid": false, "error_type": "multi_turn:force_terminated"}
+{"id": "multi_turn_base_36", "valid": false, "error_type": "multi_turn:execution_response_mismatch"}
+{"id": "multi_turn_base_38", "valid": false, "error_type": "multi_turn:instance_state_mismatch"}

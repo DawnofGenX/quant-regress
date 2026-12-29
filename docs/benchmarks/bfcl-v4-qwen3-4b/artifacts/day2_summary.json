@@ -1,0 +1,83 @@
+{
+  "experiment": "day2_bf16_vs_uncalibrated_fp8_e4m3_kv_cache",
+  "date_utc": "2026-12-29",
+  "model_id": "Qwen/Qwen3-4B-Instruct-2507",
+  "bfcl_model": "Qwen/Qwen3-4B-Instruct-2507-FC",
+  "hardware": "NVIDIA GeForce RTX 5090 Laptop GPU (24463 MiB, sm_120, driver 621.47, CUDA UMD 13.5)",
+  "kv_cache_capacity": {
+    "available_kv_gib": 13.19,
+    "bf16_tokens": 96048,
+    "fp8_tokens": 192112,
+    "capacity_ratio": 2.0
+  },
+  "throughput_wall_clock_seconds": {
+    "multi_turn_base": {
+      "bf16_run0_arm_a": 707.49,
+      "fp8_day2_fp8_e4m3": 386.96,
+      "speedup": 1.83
+    },
+    "irrelevance": {
+      "bf16_day2_bf16_lc64k": 73.58,
+      "fp8_day2_fp8_e4m3": 68.42,
+      "speedup": 1.08
+    },
+    "multi_turn_long_context_64k": {
+      "bf16_day2_bf16_lc64k": 7732.79,
+      "fp8_day2_fp8_lc64k": 4749.53,
+      "speedup": 1.63
+    }
+  },
+  "noise_floor_reference_run0_bf16_vs_bf16": {
+    "category": "multi_turn_base",
+    "n": 200,
+    "accuracy_degradation_pts": -0.5,
+    "accuracy_flips_reg_rec": [2, 3],
+    "accuracy_total_flips": 5,
+    "state_cascade_flips_reg_rec": [3, 3],
+    "silent_arg_drift_flips_reg_rec": [1, 3]
+  },
+  "diffs": {
+    "multi_turn_base": {
+      "report_path": "/home/pi/quant-regress-bench/runs/diff_bf16_vs_fp8_e4m3_base.json",
+      "n": 200,
+      "verdict": "fail",
+      "max_drop_pts": 2.0,
+      "accuracy": { "base_pct": 26.5, "cand_pct": 26.0, "deg_pts": 0.5, "ci_95": [-3.0, 4.0], "mcnemar_p": 1.0, "flips": [7, 6] },
+      "abstention_collapse": { "base_pct": 5.0, "cand_pct": 6.5, "deg_pts": 1.5, "ci_95": [-0.5, 4.0], "mcnemar_p": 0.375, "flips": [4, 1] },
+      "silent_arg_drift": { "base_pct": 22.0, "cand_pct": 18.0, "deg_pts": -4.0, "ci_95": [-8.0, -0.5], "mcnemar_p": 0.05737, "flips": [3, 11] },
+      "state_cascade": { "base_pct": 46.5, "cand_pct": 49.5, "deg_pts": 3.0, "ci_95": [-1.0, 7.0], "mcnemar_p": 0.2379, "flips": [12, 6] },
+      "syntax_schema_break": { "base_pct": 0.0, "cand_pct": 0.0, "deg_pts": 0.0, "ci_95": [0.0, 0.0], "mcnemar_p": 1.0, "flips": [0, 0] }
+    },
+    "irrelevance": {
+      "report_path": "/home/pi/quant-regress-bench/runs/diff_bf16_vs_fp8_e4m3_irrelevance.json",
+      "n": 240,
+      "verdict": "pass",
+      "max_drop_pts": 2.0,
+      "accuracy": { "base_pct": 89.17, "cand_pct": 89.17, "deg_pts": 0.0, "ci_95": [-1.67, 1.67], "mcnemar_p": 1.0, "flips": [2, 2] },
+      "abstention_collapse": { "base_pct": 10.83, "cand_pct": 10.83, "deg_pts": 0.0, "ci_95": [-1.67, 1.67], "mcnemar_p": 1.0, "flips": [2, 2] },
+      "silent_arg_drift": { "base_pct": 0.0, "cand_pct": 0.0, "deg_pts": 0.0, "ci_95": [0.0, 0.0], "mcnemar_p": 1.0, "flips": [0, 0] },
+      "state_cascade": { "base_pct": 0.0, "cand_pct": 0.0, "deg_pts": 0.0, "ci_95": [0.0, 0.0], "mcnemar_p": 1.0, "flips": [0, 0] },
+      "syntax_schema_break": { "base_pct": 0.0, "cand_pct": 0.0, "deg_pts": 0.0, "ci_95": [0.0, 0.0], "mcnemar_p": 1.0, "flips": [0, 0] }
+    },
+    "multi_turn_long_context_64k": {
+      "report_path": "/home/pi/quant-regress-bench/runs/diff_bf16_vs_fp8_e4m3_lc64k.json",
+      "n": 200,
+      "verdict": "pass",
+      "max_drop_pts": 2.0,
+      "accuracy": { "base_pct": 22.5, "cand_pct": 23.5, "deg_pts": -1.0, "ci_95": [-4.5, 2.5], "mcnemar_p": 0.7905, "flips": [6, 8] },
+      "abstention_collapse": { "base_pct": 6.0, "cand_pct": 5.5, "deg_pts": -0.5, "ci_95": [-3.0, 2.0], "mcnemar_p": 1.0, "flips": [3, 4] },
+      "silent_arg_drift": { "base_pct": 19.5, "cand_pct": 17.0, "deg_pts": -2.5, "ci_95": [-6.5, 1.0], "mcnemar_p": 0.3018, "flips": [5, 10] },
+      "state_cascade": { "base_pct": 52.0, "cand_pct": 54.0, "deg_pts": 2.0, "ci_95": [-2.5, 6.5], "mcnemar_p": 0.5413, "flips": [14, 10] },
+      "syntax_schema_break": { "base_pct": 0.0, "cand_pct": 0.0, "deg_pts": 0.0, "ci_95": [0.0, 0.0], "mcnemar_p": 1.0, "flips": [0, 0] },
+      "context_limit_errors_gt_61440": {
+        "bf16": { "count": 6, "input_tokens": [86746, 83045, 75996, 68771, 67160, 66869] },
+        "fp8": { "count": 4, "input_tokens": [72805, 71073, 67127, 66869] }
+      }
+    }
+  },
+  "discoveries": {
+    "upstream_bfcl_eval_bug": "In the initial 32K multi_turn_long_context run, 2/40 inference errors threw `KeyError: 'arguments'` inside QwenFCHandler when a model emitted a <tool_call> dict without an 'arguments' key (unhandled).",
+    "context_truncation_catch": "At --max-model-len 32768, 38/200 multi_turn_long_context items failed HTTP 400 (35,144 to 50,636 input tokens > 28,672 usable). Raised to --max-model-len 65536 for both paired arms (reducing >61.4K errors to 6 BF16 / 4 FP8).",
+    "trajectory_churn_finding": "Aggregate accuracy moved <= 1.0 pts on all 3 categories (all p >= 0.79), yet multi-turn item churn jumped 2.6x-2.8x over the Run 0 BF16 noise floor (13-14/200 accuracy flips vs 5/200; 18-24/200 state_cascade flips vs 6/200), with a directionally consistent shift from silent_arg_drift (-4.0/-2.5 pts) toward state_cascade (+3.0/+2.0 pts)."
+  }
+}

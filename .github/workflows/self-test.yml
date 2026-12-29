@@ -18,27 +18,10 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          pip install --index-url https://download.pytorch.org/whl/cpu torch>=2.0
           pip install -e ".[dev]"
 
-      # The exit-code contract is what other people's CI depends on: 0 when
-      # accuracy holds, 1 on a regression, 2 on bad configuration. These tests
-      # pin all three, including "misconfigured must never exit 0".
-      - name: Pin the exit-code contract
-        run: python -m pytest tests/test_selftest_gate.py tests/test_cli.py -v
-
-      # The eval sets ARE the measurement: a set that cannot distinguish a
-      # dropped case (too few cases for the tolerance, or answers so vague that
-      # any greedy decode matches) makes a green gate meaningless. These tests
-      # pin the shipped sets' shape, the alias/metadata schema, the Action's
-      # flag surface, and the dtype each precision actually produces.
-      - name: Pin the measurement, not just the plumbing
-        run: |
-          python -m pytest \
-            tests/test_eval_sets_arith.py \
-            tests/test_eval_sets_classify.py \
-            tests/test_action_contract.py \
-            tests/test_adapter_dtype.py -v
+      - name: Pin exit codes and action contract
+        run: python -m pytest tests/test_cli.py tests/test_action_contract.py -v
 
   action-container:
     name: action container builds and runs
@@ -46,36 +29,43 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Build the published Dockerfile itself, so a broken image is caught here
-      # rather than by the first person who references the action.
       - name: Build the action image
         run: docker build -t quant-regress:local .
 
-      # Real-model smoke test. NOTE: this asserts the container BUILDS and the
-      # CLI runs end to end — it does NOT assert a regression, because whether a
-      # given model regresses on a given fixture is a property of that model, not
-      # of this action. The previous version of this job asserted a failure
-      # using sshleifer/tiny-gpt2 and was unsound: an untuned tiny LM answers
-      # nothing with "yes", so it scored 0/N at both precisions, produced no
-      # drop, and the gate correctly passed. That assertion would have failed CI
-      # on correct behaviour.
-      - name: Smoke-test the CLI inside the image
+      - name: Smoke-test PASS (exit 0)
         run: |
-          set +e
-          docker run --rm -v "$PWD/evals:/evals:ro" quant-regress:local \
-            /evals/fixtures/collapse.jsonl sshleifer/tiny-gpt2 int8 2 /tmp/report.json ""
-          echo "container exit: $? (any code is valid here — the point is that it runs)"
-          set -e
+          docker run --rm -v "$PWD/examples:/examples:ro" quant-regress:local \
+            --baseline /examples/lm_eval_baseline \
+            --candidate /examples/lm_eval_candidate_pass \
+            --max-drop 2 \
+            --report /tmp/pass.json
 
-      - name: Confirm a usage error is reported, not swallowed
+      - name: Smoke-test FAIL (exit 1)
         run: |
           set +e
-          docker run --rm -v "$PWD/evals:/evals:ro" quant-regress:local \
-            /evals/fixtures/collapse.jsonl "" int8 2 /tmp/report.json ""
+          docker run --rm -v "$PWD/examples:/examples:ro" quant-regress:local \
+            --baseline /examples/lm_eval_baseline \
+            --candidate /examples/lm_eval_candidate_fail \
+            --max-drop 2 \
+            --report /tmp/fail.json
           rc=$?
           set -e
-          echo "missing-model exit: $rc"
+          echo "regression exit: $rc"
+          if [ "$rc" -ne 1 ]; then
+            echo "::error::expected exit 1 on regression, got $rc"
+            exit 1
+          fi
+
+      - name: Smoke-test missing path (exit 2)
+        run: |
+          set +e
+          docker run --rm -v "$PWD/examples:/examples:ro" quant-regress:local \
+            --baseline /examples/lm_eval_baseline \
+            --candidate /examples/does-not-exist
+          rc=$?
+          set -e
+          echo "missing-path exit: $rc"
           if [ "$rc" -ne 2 ]; then
-            echo "::error::expected exit 2 for a missing model, got $rc"
+            echo "::error::expected exit 2 for missing path, got $rc"
             exit 1
           fi
