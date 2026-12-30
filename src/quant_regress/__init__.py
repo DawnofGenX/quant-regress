@@ -1,6 +1,6 @@
 """quant-regress — zero-GPU paired statistical regression gate for LLM eval artifacts."""
 
-__version__ = "2.0.0"
+__version__ = "2.1.0"
 
 from .gate import (
     DiffError,

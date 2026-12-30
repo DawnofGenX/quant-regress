@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Overview
-`quant-regress` (`v2.0.0`) is a zero-GPU, pure-Python + NumPy paired statistical regression gate for LLM eval artifacts. It compares paired baseline and candidate sample logs (`lm-eval --log_samples`, BFCL v3/v4 `*_score.json`, or generic JSONL) and enforces a strict CI exit-code contract (`0` pass, `1` regression or baseline floor failure, `2` usage/policy/pairing/schema error).
+`quant-regress` (`v2.1.0`) is a zero-GPU, pure-Python + NumPy paired statistical regression gate for LLM, MCP-agent, ONNX Runtime, and VLA eval artifacts. It compares paired baseline and candidate sample logs (`lm-eval --log_samples`, BFCL v3/v4 `*_score.json`, or generic JSONL from `mcp-chaos`, `quant-regress-ort`, and `libero-vla-quant-suite`) and enforces a strict CI exit-code contract (`0` pass, `1` regression or baseline floor failure, `2` usage/policy/pairing/schema error).
 
 Domain terminology lives in [`GLOSSARY.md`](GLOSSARY.md). The legacy v1 in-process PyTorch (`quantize_dynamic`) and C++/CUDA GGUF (`cpp/`) backends were removed for v2.0.0 and remain preserved on git tag `v1.4.0`. See [`docs/adr/0001-v2-artifact-gate.md`](docs/adr/0001-v2-artifact-gate.md).
 

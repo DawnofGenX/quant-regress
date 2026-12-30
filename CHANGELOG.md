@@ -2,6 +2,22 @@
 
 All notable changes to quant-regress. This project follows semantic versioning.
 
+## 2.1.0
+
+### Added
+
+- **Native polarity & rate scaling for companion evaluation suites** (`quant_regress.gate`):
+  - Added `mcp-chaos` behavioral failure buckets (`duplicate_side_effect`,
+    `hallucinated_recovery`, `injection_compliance`, `unbounded_retry_or_abort`)
+    and `gripper_flip` to `LOWER_IS_BETTER_RATE_METRICS` (auto lower-is-better,
+    reported in percentage points `"pts"` when values fall in `[0, 1]`).
+  - Added continuous error & latency metrics from `quant-regress-ort` and
+    `libero-vla-quant-suite` (`action_l1_error`, `action_l2_error`,
+    `action_linf_error`, `xyz_pos_mae`, `rot_mae`, `kl_divergence`,
+    `js_divergence`, `logit_l2_error`, `episode_steps`, `step_latency_ms`) to
+    `LOWER_IS_BETTER_METRICS` (auto lower-is-better, raw units).
+- **`README.md`** — added unified 4-repo Precision & Reliability Suite table.
+
 ## 2.0.0
 
 ### Breaking — Zero-GPU artifact regression gate pivot

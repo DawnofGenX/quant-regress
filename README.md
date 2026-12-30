@@ -16,7 +16,7 @@ Comparing two models using aggregate standard errors (`sqrt(SE_1^2 + SE_2^2)`) t
 
 - **Vectorized paired percentile bootstrap CIs** (NumPy, memory-bounded chunking — 14,000+ MMLU items in milliseconds).
 - **Exact two-sided McNemar's test** on discordant flips (`regressed` vs `recovered`) for binary metrics.
-- **Polarity & scale safety** (`perplexity`, `word_perplexity`, `byte_perplexity`, `bits_per_byte`, `brier_score`, `loss`, `cer`, `wer`, `ter` default to lower-is-better; `[0, 1]` higher-is-better metrics report in percentage points `"pts"`, everything else reports in raw units).
+- **Polarity & scale safety** (built-in lower-is-better polarity for `lm-eval` metrics, BFCL v3/v4 buckets, `mcp-chaos` behavioral failure rates, and ORT/VLA precision/error metrics; `[0, 1]` higher-is-better and registered failure-rate metrics report in percentage points `"pts"`, continuous errors report in raw units).
 - **Strict hash integrity**: `doc_hash` and `target_hash` mismatches fail immediately with exit `2`; `prompt_hash` drift emits a warning (or exit `2` with `--strict-prompts`).
 - **CI-native outputs**: strict `0 / 1 / 2` exit codes, JSON report, JUnit XML, and GitHub Step Summary (`--summary-file auto`).
 
@@ -112,6 +112,17 @@ For immutable CI pins, reference a commit SHA instead of a moving tag.
 - `0` — PASS (within tolerance, or `--dry-run` validation succeeded)
 - `1` — FAIL (degradation exceeded `--max-drop`, or baseline breached `--min-baseline`)
 - `2` — Usage / configuration / malformed artifact / broken pairing / hash mismatch
+
+## Precision & Reliability Eval Suite
+
+`quant-regress` is the statistical CI gate at the center of a four-repo suite — every producer emits paired JSONL/score artifacts directly consumable by `quant-regress diff` with zero extra flags in `v2.1.0+`:
+
+| Repository | Layer | Headline Result |
+|---|---|---|
+| **[`quant-regress`](https://github.com/DawnofGenX/quant-regress)** (`PyPI 2.1.0`) | Zero-GPU paired CI gate + BFCL v3/v4 adapter | `Qwen3-4B` Weight×KV: `15/0` one-way abstention collapse on `irrelevance` (`p=0.0078`, `p=0.0156`) |
+| **[`mcp-chaos`](https://github.com/DawnofGenX/mcp-chaos)** (`PyPI 0.1.0`) | Wire-level JSON-RPC fault-injection proxy + Inspect AI plugin | `Qwen3-4B` Colab T4: `95% → 65%` pass (`p=0.03125`), `5/5` injection leaks incl. unauthorized `$5,000` transfer |
+| **[`quant-regress-ort`](https://github.com/DawnofGenX/quant-regress-ort)** (C++20) | ONNX Runtime `v1.32.0` CPU/CUDA precision backend | `2.67×` CPU QDQ INT8 ResNet-18 speedup vs. CUDA `Memcpy` fallback; 7-DoF action metrics |
+| **[`libero-vla-quant-suite`](https://github.com/DawnofGenX/libero-vla-quant-suite)** (Docker/OSMesa) | Observation-aligned LIBERO quantized-VLA precision suite | `SmolVLA` RTX 5090 Laptop 24 GB: `BF16` `100%` → `INT8` `48%` (`4%` grip flip) → `NF4` `2%` within `ε=0.05` |
 
 ## License
 

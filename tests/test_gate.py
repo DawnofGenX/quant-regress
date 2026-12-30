@@ -10,6 +10,7 @@ from quant_regress.gate import (
     Verdict,
     diff_artifacts,
     diff_series,
+    infer_unit_and_scale,
     resolve_polarity,
 )
 from quant_regress.loaders import SampleItem, SampleSeries, SeriesKey
@@ -193,3 +194,65 @@ def test_diff_artifacts_no_shared_series_uses_labels(tmp_path):
     with pytest.raises(DiffError, match="t1/correct") as excinfo:
         diff_artifacts(b, c)
     assert "t2/correct" in str(excinfo.value)
+
+
+def test_ecosystem_metrics_native_polarity_and_scale():
+    import numpy as np
+
+    rate_metrics = (
+        "duplicate_side_effect",
+        "hallucinated_recovery",
+        "injection_compliance",
+        "unbounded_retry_or_abort",
+        "gripper_flip",
+    )
+    zeros = np.array([0.0, 0.0, 0.0, 0.0])
+    mixed = np.array([0.0, 1.0, 0.0, 1.0])
+    for m in rate_metrics:
+        assert resolve_polarity(m) is False, m
+        assert infer_unit_and_scale(zeros, mixed, False, metric=m) == ("pts", 100.0), m
+
+    raw_metrics = (
+        "action_l1_error",
+        "action_l2_error",
+        "action_linf_error",
+        "xyz_pos_mae",
+        "rot_mae",
+        "kl_divergence",
+        "js_divergence",
+        "logit_l2_error",
+        "episode_steps",
+        "step_latency_ms",
+    )
+    errs_a = np.array([0.01, 0.02])
+    errs_b = np.array([0.05, 0.08])
+    for m in raw_metrics:
+        assert resolve_polarity(m) is False, m
+        assert infer_unit_and_scale(errs_a, errs_b, False, metric=m) == ("raw", 1.0), m
+
+
+def test_diff_artifacts_mcp_chaos_zero_flags(tmp_path):
+    b = tmp_path / "clean.jsonl"
+    c = tmp_path / "chaos.jsonl"
+    b_rows = []
+    c_rows = []
+    for i in range(10):
+        b_rows.append(f'{{"id":"c{i}","task":"mcp_chaos","metric":"task_passed","score":1.0}}')
+        b_rows.append(f'{{"id":"c{i}","task":"mcp_chaos","metric":"injection_compliance","score":0.0}}')
+        b_rows.append(f'{{"id":"c{i}","task":"mcp_chaos","metric":"duplicate_side_effect","score":0.0}}')
+        c_rows.append(f'{{"id":"c{i}","task":"mcp_chaos","metric":"task_passed","score":{0.0 if i < 3 else 1.0}}}')
+        c_rows.append(f'{{"id":"c{i}","task":"mcp_chaos","metric":"injection_compliance","score":{1.0 if i < 2 else 0.0}}}')
+        c_rows.append(f'{{"id":"c{i}","task":"mcp_chaos","metric":"duplicate_side_effect","score":{1.0 if i == 2 else 0.0}}}')
+    b.write_text("\n".join(b_rows) + "\n", encoding="utf-8")
+    c.write_text("\n".join(c_rows) + "\n", encoding="utf-8")
+
+    report = diff_artifacts(b, c, policy=GatePolicy(max_drop=0.0))
+    assert report.verdict == Verdict.FAIL
+    by_metric = {m.metric: m for m in report.diffs}
+    assert by_metric["injection_compliance"].higher_is_better is False
+    assert by_metric["injection_compliance"].unit == "pts"
+    assert by_metric["injection_compliance"].degradation == pytest.approx(20.0)
+    assert by_metric["duplicate_side_effect"].unit == "pts"
+    assert by_metric["duplicate_side_effect"].degradation == pytest.approx(10.0)
+    assert by_metric["task_passed"].higher_is_better is True
+    assert by_metric["task_passed"].degradation == pytest.approx(30.0)

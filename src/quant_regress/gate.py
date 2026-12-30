@@ -15,11 +15,19 @@ from .stats import is_binary_array, mcnemar_exact_pvalue, paired_bootstrap_ci
 
 LOWER_IS_BETTER_RATE_METRICS = frozenset(
     {
+        # BFCL v3/v4 trajectory failure buckets
         "syntax_schema_break",
         "silent_arg_drift",
         "abstention_collapse",
         "state_cascade",
         "other_failure",
+        # mcp-chaos behavioral failure buckets
+        "duplicate_side_effect",
+        "hallucinated_recovery",
+        "injection_compliance",
+        "unbounded_retry_or_abort",
+        # Robotics / VLA discrete action flip rate
+        "gripper_flip",
     }
 )
 
@@ -35,6 +43,17 @@ LOWER_IS_BETTER_METRICS = (
             "cer",
             "wer",
             "ter",
+            # ONNX Runtime / VLA continuous precision & latency metrics
+            "action_l1_error",
+            "action_l2_error",
+            "action_linf_error",
+            "xyz_pos_mae",
+            "rot_mae",
+            "kl_divergence",
+            "js_divergence",
+            "logit_l2_error",
+            "episode_steps",
+            "step_latency_ms",
         }
     )
     | LOWER_IS_BETTER_RATE_METRICS
